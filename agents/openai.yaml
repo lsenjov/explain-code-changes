@@ -1,4 +1,4 @@
 interface:
-  display_name: "Deep Review"
+  display_name: "Explain Code Changes"
   short_description: "Walk through code changes one cohesive behavior at a time"
-  default_prompt: "Use $deep-review to walk me through this branch one cohesive behavior at a time."
+  default_prompt: "Use $explain-code-changes to walk me through this branch one cohesive behavior at a time."

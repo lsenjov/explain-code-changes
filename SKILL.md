@@ -1,9 +1,9 @@
 ---
-name: deep-review
+name: explain-code-changes
 description: Conduct an interactive walkthrough of changes on the current Git branch, pull request, commit range, or supplied diff. Use when the user wants to understand changed code in depth, review a branch one cohesive behavior at a time, inspect implementation intent, identify opportunities to simplify or trim changed behavior, or discuss each code unit before continuing. Present the relevant code with what-and-why explanations and a focused simplification assessment, answer questions about the current unit, and advance only after an explicit request.
 ---
 
-# Deep Review
+# Explain Code Changes
 
 Walk through changed code as a paced, read-only conversation. Present exactly one cohesive behavior per turn and advance only when the user explicitly says `next`, `continue`, or equivalent.
 
