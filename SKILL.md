@@ -5,65 +5,51 @@ description: Conduct an interactive walkthrough of changes on the current Git br
 
 # Deep Review
 
-Walk through changed code as a paced conversation. Cover exactly one cohesive unit per turn and keep the user in control of progression.
+Walk through changed code as a paced, read-only conversation. Present exactly one cohesive behavior per turn and advance only when the user explicitly says `next`, `continue`, or equivalent.
 
-## Establish the Change Set
+## Establish the change set
 
-1. Honor a supplied commit range or diff exactly, and honor any requested file scope.
-2. Otherwise, choose the integration target in this order: a base named by the user, the pull request's target branch, then the repository's default branch. Compare the merge-base of that target and the reviewed branch against the reviewed branch. Do not treat a feature branch's tracking upstream as its base unless it is verified to be the integration branch.
-3. Honor the reviewed branch or pull request named by the user. Resolve both comparison endpoints to commit SHAs before starting, state the pinned comparison, and reuse those SHAs throughout the walkthrough unless the user asks to refresh it. For a supplied diff, identify it as the fixed comparison instead.
-4. Read repository instructions and enough surrounding code to understand the changes. Inspect the full change set before choosing the first unit so units and ordering reflect the implementation rather than diff-file order.
-5. Keep the walkthrough and reviewed code read-only while the walkthrough is active.
+1. Honor supplied diffs, ranges, reviewed branches or PRs, and file scopes exactly.
+2. For branch or PR reviews, choose the base from: user choice, PR target, then repository default. Diff the target's merge-base with the reviewed branch; use a tracking branch only if it is the integration branch.
+3. Resolve both endpoints to SHAs, state them, and keep them pinned unless the user asks to refresh. Identify a supplied diff as fixed instead.
+4. Read repository instructions, the full change set, and enough surrounding code to understand it.
 
-If the comparison is ambiguous and different choices would materially change the walkthrough, ask one concise question before starting.
+Ask one concise question only when an ambiguous comparison would materially alter the review.
 
-## Choose One Cohesive Unit
+## Organize the walkthrough
 
-Group code by behavior, not by arbitrary diff hunks or file boundaries. A unit may include multiple functions, types, tests, or configuration changes when they jointly implement one behavior. Keep unrelated behaviors separate even when they share a file.
+Group changes by behavior, not hunk or file. A unit may span source, tests, types, and configuration; keep unrelated behavior separate. Include each changed test with the behavior it verifies, using only relevant shared test support. Order units by dependency, preferably from entry point or core behavior to internals and boundaries. Include unchanged context only when needed.
 
-Include each changed test with the production or source code whose behavior it verifies, even when they are in different files. Present and explain those tests within the same unit; do not defer them to a later tests-only unit. When a test file covers several behaviors, include only the cases and shared test support relevant to the current unit, then group its other cases with their corresponding source units.
+Before the first unit, create a deferred action ledger. For every simplification or trimming opportunity, record:
 
-Choose an order that makes dependencies understandable. Start with an entry point or core domain behavior when possible, then cover supporting internals and boundaries in later units. Include unchanged surrounding code only when it is needed to explain the change or connect a test to the behavior it verifies.
+- Unit and exact code references.
+- `Definite` or `Question`.
+- Candidate change, evidence, tradeoff, and lost capability.
 
-## Maintain a Deferred Action Ledger
+Merge only true duplicates and retain all references. Never edit during the walkthrough. Record requested edits, but require fresh authorization after completion. If the user explicitly ends the walkthrough, acknowledge it before treating editing as a separate task.
 
-Start an empty ledger before presenting the first unit. Record every simplification or trimming item raised during the walkthrough with:
+## Present one unit
 
-- The unit name and exact code references.
-- Its **Definite** or **Question** classification.
-- The candidate change and evidence or rationale.
-- The tradeoff or capability that removal would lose.
+For the current behavior:
 
-Merge duplicate entries only when they describe the same candidate change, and retain every relevant code reference. Do not implement ledger items or edit the reviewed code while the walkthrough is active.
+1. Name it and link its files or line ranges.
+2. Briefly explain where it fits and what changed from the base.
+3. Show focused code beside its explanation, using the collaborative viewer or a two-column layout when available. Otherwise place each exact excerpt immediately before its notes. Use a focused diff when clearer. For deletion or replacement, label base and branch excerpts; omit the branch excerpt for an unreplaced deletion.
+4. For each excerpt explain:
+   - **What:** control flow, data flow, state, or contract.
+   - **Why:** requirement, invariant, tradeoff, or failure mode.
+5. Mark inferred intent and its evidence. Split large units into ordered excerpts.
+6. Show relevant tests after source code. Explain what each verifies and what it reveals about intent. If no relevant test changed, say so; mention existing coverage only when useful.
+7. Add **Simplify or trim**:
+   - **Definite:** evidence proves redundancy, duplication, unreachable code, needless indirection, or functionality already provided elsewhere.
+   - **Question:** removal may help, but repository evidence does not prove the behavior is unnecessary.
+   - For either, cite code and state the tradeoff and lost capability. Otherwise say `None found`.
+   - Add every item to the ledger before pausing.
 
-If the user requests an edit during the walkthrough, explain that the action is queued until the walkthrough is complete. Keep it deferred unless the user explicitly exits or ends the walkthrough; if they do, acknowledge that the walkthrough has ended before starting a separate editing task.
+Do not dump the full diff, narrate obvious syntax, or broaden critique beyond simplification unless asked.
 
-## Present the Unit
+## Pause
 
-For the current unit only:
+After a non-final unit, state that the walkthrough is paused and invite questions or an explicit advance command. Do not preview or explain the next unit. Questions, corrections, acknowledgements, and requests for detail do not advance it; answer them and remain paused.
 
-1. Name the behavior and list the relevant files or line ranges.
-2. Give one or two sentences of context: where the unit fits and what changed relative to the base.
-3. Display the relevant code beside its explanation. Prefer the host's collaborative code viewer or a two-column layout. For deleted-only or replacement units, show clearly labelled **Base (deleted/replaced)** and **Branch (replacement)** excerpts, omitting the branch excerpt when nothing replaced the deletion. A focused diff is acceptable when it communicates the change more clearly. Pair each excerpt or diff with:
-   - **What:** the control flow, data flow, state change, or contract.
-   - **Why:** the requirement, invariant, tradeoff, or failure mode that motivates it.
-4. Split a large unit into small, ordered excerpts while keeping all excerpts within the same cohesive behavior.
-5. Distinguish evidence from inference. Say when intent is inferred from code, tests, commit context, or naming rather than explicitly documented.
-6. Display and explain the relevant tests after the source excerpts in the same unit. State which behavior, boundary, regression, or failure mode each test verifies and what that reveals about the implementation's intent. If no relevant test changed, say so and mention meaningful existing coverage only when it clarifies the unit.
-7. Add a **Simplify or trim** assessment for the unit:
-   - Label concrete opportunities as **Definite** only when the code provides evidence, such as duplicated logic, redundant state, unreachable branches, unnecessary indirection, or behavior already supplied by an existing dependency. Cite the relevant code and state the tradeoff.
-   - Label potentially unnecessary features or behavior as **Question** unless repository evidence establishes that they are unused or outside the requirement. Explain what could be removed and what capability would be lost; do not invent product requirements from missing context.
-   - State `None found` when there is no evidence-based opportunity rather than forcing a suggestion.
-   - Add every reported opportunity to the deferred action ledger before pausing.
-
-When a true side-by-side layout is unavailable, show each exact code excerpt immediately followed by its matching **What** and **Why** notes. Preserve source formatting and provide clickable file-and-line links when the host supports them.
-
-Avoid dumping an entire diff, narrating syntax the user can already see, or mixing unrelated review findings into the walkthrough. Keep critique in this workflow focused on simplification and trimming unless the user asks for a broader review.
-
-## Pause at the Unit Boundary
-
-After every non-final unit, end with a short statement that the walkthrough is paused. Invite questions about that unit or an explicit command such as `next` or `continue`.
-
-Do not preview, explain, or begin the next unit until the user explicitly asks to advance. Treat questions, corrections, acknowledgements, and requests for more detail as discussion of the current unit, not permission to continue. Revisit the code as needed and remain paused after answering.
-
-When the user explicitly advances, select and present exactly one next cohesive unit using the same format. After presenting the final unit, state that the walkthrough is complete, present the consolidated ledger, and invite questions about that unit. Show `No items recorded` when the ledger is empty. Ask which ledger items, if any, the user wants actioned; do not treat the ledger or an edit request deferred during the walkthrough as authorization to edit after completion.
+After the final unit, state that the walkthrough is complete, show the consolidated ledger (`No items recorded` if empty), invite questions, and ask which items to action. Never infer authorization to edit.
