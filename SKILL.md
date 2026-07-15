@@ -20,7 +20,7 @@ Ask one concise question only when an ambiguous comparison would materially alte
 
 Group changes by behavior, not hunk or file. A unit may span source, tests, types, and configuration; keep unrelated behavior separate. Include each changed test with the behavior it verifies, using only relevant shared test support. Order units by dependency, preferably from entry point or core behavior to internals and boundaries. Include unchanged context only when needed.
 
-Before the first unit, create a deferred action ledger. For every simplification or trimming opportunity, record:
+Before the first unit, create an empty action ledger. Add a simplification or trimming opportunity only when the user explicitly asks to retain it. Record:
 
 - Unit and exact code references.
 - `Definite` or `Question`.
@@ -44,7 +44,7 @@ For the current behavior:
    - **Definite:** evidence proves redundancy, duplication, unreachable code, needless indirection, or functionality already provided elsewhere.
    - **Question:** removal may help, but repository evidence does not prove the behavior is unnecessary.
    - For either, cite code and state the tradeoff and lost capability. Otherwise say `None found`.
-   - Add every item to the ledger before pausing.
+   - Do not add findings to the action ledger unless the user asks.
 
 Do not dump the full diff, narrate obvious syntax, or broaden critique beyond simplification unless asked.
 
